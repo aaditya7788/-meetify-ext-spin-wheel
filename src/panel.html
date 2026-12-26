@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Spin Wheel · Meetify Extension</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0f1a;
+      --panel: #131928;
+      --panel-2: #1a2236;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --accent-2: #38bdf8;
+      --gold: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--bg); color: var(--text); }
+    body { display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
+    .shell {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+      padding: 14px;
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (min-width: 580px) {
+      .shell {
+        grid-template-columns: minmax(280px, 1.15fr) minmax(250px, 0.85fr);
+        padding: 20px 24px;
+        gap: 22px;
+        align-items: center;
+        min-height: 100%;
+      }
+    }
+    .wheel-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(99, 102, 241, 0.18), rgba(15, 23, 42, 0.72) 72%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px 14px 16px;
+      gap: 12px;
+    }
+    .pointer {
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid var(--gold);
+      filter: drop-shadow(0 4px 8px rgba(245, 158, 11, 0.5));
+      margin-bottom: -10px;
+      z-index: 3;
+    }
+    .wheel-wrap {
+      position: relative;
+      width: min(350px, 74vw);
+      max-width: 100%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 999px;
+      box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65), 0 0 0 4px rgba(148, 163, 184, 0.15);
+    }
+    .hub-btn {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      border: 3px solid #f8fafc;
+      background: linear-gradient(135deg, #6366f1, #2563eb);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.55);
+      transition: transform 0.14s ease, opacity 0.14s ease;
+      z-index: 4;
+    }
+    .hub-btn:hover:not(:disabled) { transform: scale(1.06); }
+    .hub-btn:active:not(:disabled) { transform: scale(0.95); }
+    .hub-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .winner-card {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(99, 102, 241, 0.14));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .winner-card.show { display: flex; }
+    .winner-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #fcd34d; }
+    .winner-name { font-size: 15px; font-weight: 800; color: #fff; margin-top: 1px; }
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .heading { font-size: 12.5px; font-weight: 700; color: var(--text); margin: 0; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent-2);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #4f46e5; }
+    .btn-secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #232d46; }
+    .btn-danger { background: rgba(244, 63, 94, 0.18); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+    .input-row { display: flex; gap: 6px; }
+    input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .entries-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .entry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
+    .entry-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .entry-tag { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+    .remove-btn {
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+    .remove-btn:hover { color: #fda4af; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="wheel-stage">
+      <div class="pointer" aria-hidden="true"></div>
+      <div class="wheel-wrap">
+        <canvas id="wheelCanvas" width="720" height="720"></canvas>
+        <button id="spinBtn" class="hub-btn" type="button">Spin</button>
+      </div>
+      <div id="winnerCard" class="winner-card">
+        <div>
+          <div class="winner-title">Selected Winner</div>
+          <div id="winnerName" class="winner-name"></div>
+        </div>
+        <button id="clearSpotlightBtn" class="btn btn-secondary" type="button">Clear Pin</button>
+      </div>
+    </div>
+
+    <div class="controls-col">
+      <div class="card">
+        <div class="row">
+          <div>
+            <h2 class="heading">Main Stage &amp; Spotlight</h2>
+            <div id="roomMeta" class="sub">Connecting to Meetify room...</div>
+          </div>
+          <span id="rolePill" class="pill">viewer</span>
+        </div>
+
+        <div class="row" style="flex-wrap: wrap;">
+          <button id="launchStageBtn" class="btn btn-primary" type="button" style="flex:1;">Present Stage</button>
+          <button id="stopStageBtn" class="btn btn-danger" type="button">Stop Stage</button>
+        </div>
+
+        <label class="toggle-row">
+          <span>Auto-pin &amp; badge winner tile for everyone</span>
+          <input id="autoSpotlightChk" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <h2 class="heading">Wheel Entries</h2>
+          <button id="syncRosterBtn" class="btn btn-secondary" type="button" style="padding:5px 9px;font-size:11px;">Sync Roster</button>
+        </div>
+
+        <div class="input-row">
+          <input id="customEntryInput" type="text" maxlength="28" placeholder="Add participant or prize..." />
+          <button id="addEntryBtn" class="btn btn-secondary" type="button">Add</button>
+        </div>
+
+        <div id="entriesList" class="entries-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var COLORS = ["#6366F1", "#06B6D4", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#3B82F6", "#14B8A6"];
+      var canvas = document.getElementById("wheelCanvas");
+      var ctx = canvas.getContext("2d");
+      var spinBtn = document.getElementById("spinBtn");
+      var winnerCard = document.getElementById("winnerCard");
+      var winnerNameEl = document.getElementById("winnerName");
+      var clearSpotlightBtn = document.getElementById("clearSpotlightBtn");
+      var launchStageBtn = document.getElementById("launchStageBtn");
+      var stopStageBtn = document.getElementById("stopStageBtn");
+      var autoSpotlightChk = document.getElementById("autoSpotlightChk");
+      var syncRosterBtn = document.getElementById("syncRosterBtn");
+      var customEntryInput = document.getElementById("customEntryInput");
+      var addEntryBtn = document.getElementById("addEntryBtn");
+      var entriesListEl = document.getElementById("entriesList");
+      var roomMetaEl = document.getElementById("roomMeta");
+      var rolePillEl = document.getElementById("rolePill");
+
+      var roomContext = { roomId: "room", userId: "Host", role: "participant", participantCount: 1 };
+      var entries = [
+        { label: "Team Lead", userId: null },
+        { label: "Speaker 2", userId: null },
+        { label: "Speaker 3", userId: null }
+      ];
+      var currentRotation = 0;
+      var spinning = false;
+      var activeWinnerUserId = null;
+      var rafId = 0;
+
+      function isHostOrCohost() {
+        return roomContext.role === "host" || roomContext.role === "cohost";
+      }
+
+      function updateRoleUi() {
+        rolePillEl.textContent = roomContext.role || "participant";
+        roomMetaEl.textContent = (roomContext.roomId || "room") + " · " + (roomContext.participantCount || 1) + " in room";
+        var allowed = isHostOrCohost();
+        launchStageBtn.disabled = !allowed;
+        stopStageBtn.disabled = !allowed;
+      }
+
+      function drawWheel() {
+        var w = canvas.width;
+        var h = canvas.height;
+        var cx = w / 2;
+        var cy = h / 2;
+        var radius = Math.min(cx, cy) - 14;
+        ctx.clearRect(0, 0, w, h);
+
+        var count = entries.length || 1;
+        var arc = (Math.PI * 2) / count;
+
+        for (var i = 0; i < count; i++) {
+          var item = entries[i] || { label: "Empty" };
+          var start = currentRotation + i * arc;
+          var end = start + arc;
+
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.arc(cx, cy, radius, start, end);
+          ctx.closePath();
+          ctx.fillStyle = COLORS[i % COLORS.length];
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = "#0b0f1a";
+          ctx.stroke();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(start + arc / 2);
+          ctx.textAlign = "right";
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 22px system-ui, sans-serif";
+          var text = String(item.label || "").slice(0, 18);
+          ctx.fillText(text, radius - 26, 8);
+          ctx.restore();
+        }
+      }
+
+      function renderEntries() {
+        entriesListEl.textContent = "";
+        entries.forEach(function (entry, idx) {
+          var row = document.createElement("div");
+          row.className = "entry-item";
+
+          var dot = document.createElement("span");
+          dot.className = "dot";
+          dot.style.background = COLORS[idx % COLORS.length];
+
+          var label = document.createElement("span");
+          label.className = "entry-label";
+          label.textContent = entry.label;
+
+          var tag = document.createElement("span");
+          tag.className = "entry-tag";
+          tag.textContent = entry.userId ? "in call" : "custom";
+
+          var rm = document.createElement("button");
+          rm.className = "remove-btn";
+          rm.type = "button";
+          rm.textContent = "×";
+          rm.title = "Remove entry";
+          rm.addEventListener("click", function () {
+            if (entries.length <= 2) return;
+            entries = entries.filter(function (_, i) { return i !== idx; });
+            renderEntries();
+            drawWheel();
+            broadcastWheelEntries();
+          });
+
+          row.appendChild(dot);
+          row.appendChild(label);
+          row.appendChild(tag);
+          row.appendChild(rm);
+          entriesListEl.appendChild(row);
+        });
+      }
+
+      function broadcastWheelEntries() {
+        if (!window.meetify || !window.meetify.broadcastState) return;
+        window.meetify.broadcastState("wheel", {
+          phase: "entries",
+          entries: entries.slice(0, 24),
+          statusText: entries.length + " names loaded on Spin Wheel"
+        }).catch(function () {});
+      }
+
+      function loadRoster() {
+        if (!window.meetify || !window.meetify.getParticipants) return;
+        window.meetify.getParticipants().then(function (res) {
+          var list = res && Array.isArray(res.participants) ? res.participants : [];
+          if (list.length > 0) {
+            entries = list.slice(0, 24).map(function (p) {
+              return { label: String(p.name || p.userId || "Guest"), userId: String(p.userId || "") };
+            });
+            if (entries.length === 1) {
+              entries.push({ label: "Bonus Turn", userId: null });
+            }
+            renderEntries();
+            drawWheel();
+            broadcastWheelEntries();
+          }
+        }).catch(function () {});
+      }
+
+      function runSpinAnimation(payload, isInitiator) {
+        if (rafId) cancelAnimationFrame(rafId);
+        if (Array.isArray(payload.entries) && payload.entries.length > 0) {
+          entries = payload.entries;
+          renderEntries();
+        }
+        spinning = true;
+        spinBtn.disabled = true;
+        winnerCard.classList.remove("show");
+
+        var startRot = currentRotation;
+        var targetRot = Number(payload.targetRad) || startRot + Math.PI * 10;
+        var duration = Math.min(8000, Math.max(1500, Number(payload.durationMs) || 4200));
+        var startTs = performance.now();
+
+        function frame(now) {
+          var t = Math.min(1, (now - startTs) / duration);
+          var ease = 1 - Math.pow(1 - t, 3);
+          currentRotation = startRot + (targetRot - startRot) * ease;
+          drawWheel();
+
+          if (t < 1) {
+            rafId = requestAnimationFrame(frame);
+            return;
+          }
+
+          spinning = false;
+          spinBtn.disabled = false;
+          var winner = payload.winner || { label: "Winner", userId: null };
+          winnerNameEl.textContent = winner.label;
+          winnerCard.classList.add("show");
+
+          if (isInitiator && window.meetify) {
+            if (window.meetify.showToast) {
+              window.meetify.showToast("Spin Wheel picked: " + winner.label).catch(function () {});
+            }
+            if (winner.userId && payload.autoSpotlight) {
+              if (activeWinnerUserId && activeWinnerUserId !== winner.userId && window.meetify.clearParticipantBadge) {
+                window.meetify.clearParticipantBadge(activeWinnerUserId).catch(function () {});
+              }
+              activeWinnerUserId = winner.userId;
+              if (window.meetify.setParticipantBadge) {
+                window.meetify.setParticipantBadge(winner.userId, {
+                  iconToken: "star",
+                  label: "Winner",
+                  tone: "warning"
+                }).catch(function () {});
+              }
+              if (window.meetify.setSharedPin) {
+                window.meetify.setSharedPin(winner.userId).catch(function () {});
+              }
+            }
+          }
+        }
+
+        rafId = requestAnimationFrame(frame);
+      }
+
+      var pendingSpinId = null;
+
+      spinBtn.addEventListener("click", function () {
+        if (spinning || entries.length === 0) return;
+        var count = entries.length;
+        var arc = (Math.PI * 2) / count;
+        var randomBytes = new Uint32Array(1);
+        window.crypto.getRandomValues(randomBytes);
+        var winnerIndex = randomBytes[0] % count;
+        var winner = entries[winnerIndex];
+        var desiredMod = (-Math.PI / 2 - (winnerIndex + 0.5) * arc) % (Math.PI * 2);
+        var base = currentRotation - (currentRotation % (Math.PI * 2));
+        var extraSpins = Math.PI * 2 * 6;
+        var targetRad = base + extraSpins + desiredMod;
+        if (targetRad <= currentRotation + Math.PI * 4) targetRad += Math.PI * 2;
+
+        var spinId = String(Date.now()) + "-" + String(randomBytes[0]);
+        pendingSpinId = spinId;
+        var payload = {
+          phase: "spinning",
+          spinId: spinId,
+          entries: entries.slice(0, 24),
+          targetRad: targetRad,
+          durationMs: 4200,
+          winner: winner,
+          autoSpotlight: Boolean(autoSpotlightChk.checked),
+          statusText: "Winner: " + winner.label
+        };
+
+        if (window.meetify && window.meetify.broadcastState) {
+          window.meetify.broadcastState("wheel", payload).catch(function () {
+            runSpinAnimation(payload, true);
+          });
+        } else {
+          runSpinAnimation(payload, true);
+        }
+      });
+
+      clearSpotlightBtn.addEventListener("click", function () {
+        if (window.meetify) {
+          if (activeWinnerUserId && window.meetify.clearParticipantBadge) {
+            window.meetify.clearParticipantBadge(activeWinnerUserId).catch(function () {});
+          }
+          if (window.meetify.setSharedPin) {
+            window.meetify.setSharedPin(null).catch(function () {});
+          }
+        }
+        activeWinnerUserId = null;
+        winnerCard.classList.remove("show");
+      });
+
+      launchStageBtn.addEventListener("click", function () {
+        if (window.meetify && window.meetify.startStage) {
+          window.meetify.startStage({ title: "Spin Wheel" }).catch(function (err) {
+            if (window.meetify.showToast) window.meetify.showToast(String(err && err.message ? err.message : "Host role required")).catch(function () {});
+          });
+        }
+      });
+
+      stopStageBtn.addEventListener("click", function () {
+        if (window.meetify && window.meetify.stopStage) {
+          window.meetify.stopStage().catch(function () {});
+        }
+      });
+
+      syncRosterBtn.addEventListener("click", loadRoster);
+
+      function addCustomEntry() {
+        var val = String(customEntryInput.value || "").trim().slice(0, 28);
+        if (!val) return;
+        entries.push({ label: val, userId: null });
+        customEntryInput.value = "";
+        renderEntries();
+        drawWheel();
+        broadcastWheelEntries();
+      }
+
+      addEntryBtn.addEventListener("click", addCustomEntry);
+      customEntryInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") addCustomEntry();
+      });
+
+      renderEntries();
+      drawWheel();
+
+      if (window.meetify) {
+        window.meetify.onEvent(function (ev) {
+          if (!ev || typeof ev !== "object") return;
+          if (ev.type === "host:context" && ev.payload) {
+            roomContext = ev.payload;
+            updateRoleUi();
+            loadRoster();
+          }
+          if (ev.type === "host:event" && ev.eventName === "sync" && ev.payload && ev.payload.data) {
+            var data = ev.payload.data;
+            if (data.phase === "entries" && Array.isArray(data.entries) && data.entries.length > 0 && !spinning) {
+              entries = data.entries;
+              renderEntries();
+              drawWheel();
+            } else if (data.phase === "spinning") {
+              var isOwner = Boolean(pendingSpinId && data.spinId === pendingSpinId);
+              if (isOwner) pendingSpinId = null;
+              runSpinAnimation(data, isOwner);
+            }
+          }
+        });
+        window.meetify.ready();
+      }
+    })();
+  </script>
+</body>
+</html>

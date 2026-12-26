@@ -1,0 +1,43 @@
+name: Verify & Publish Meetify Extension
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+
+jobs:
+  verify-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Extension SDK CLI
+        run: npm install --no-save @meetify/extension-sdk
+
+      - name: Verify Git tag matches manifest version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          TAG_VER="${GITHUB_REF_NAME#v}"
+          MANIFEST_VER=$(node -e "console.log(require('./meetify.extension.json').version)")
+          if [ "$TAG_VER" != "$MANIFEST_VER" ]; then
+            echo "Tag v$TAG_VER does not match meetify.extension.json version $MANIFEST_VER"
+            exit 1
+          fi
+
+      - name: Security & Manifest Verification
+        run: npx meetify-ext verify
+
+      - name: Pack & Publish to Meetify Marketplace
+        env:
+          MEETIFY_PUBLISHER_KEY: ${{ secrets.MEETIFY_PUBLISHER_KEY }}
+          MEETIFY_MARKETPLACE_URL: ${{ vars.MEETIFY_MARKETPLACE_URL || 'http://127.0.0.1:3002' }}
+        run: |
+          npx meetify-ext publish \
+            --git-ref "${GITHUB_REF_NAME}" \
+            --commit "${GITHUB_SHA}" \
+            --repo "https://github.com/${{ github.repository }}"

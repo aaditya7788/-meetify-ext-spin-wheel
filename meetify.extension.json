@@ -1,0 +1,79 @@
+{
+  "slug": "spin-wheel",
+  "name": "Spin Wheel",
+  "version": "1.0.0",
+  "tagline": "Interactive shared-stage Spin Wheel that picks speakers & spotlights winning video tiles",
+  "description": "Spin Wheel transforms daily standups, classrooms, and team icebreakers across Meetify. Launch onto Main Stage for every attendee simultaneously, pull participant rosters live, spin at 60fps in real-time sync, award Winner tile badges, and auto-spotlight the winning participant tile for the whole room.",
+  "category": "collaboration",
+  "iconUrl": "assets/icon.png",
+  "bannerUrl": "assets/banner.png",
+  "screenshotUrls": [
+    "assets/screenshot-1.png"
+  ],
+  "iconColor": "#6366F1",
+  "minSdkVersion": 2,
+  "ageRating": "4+",
+  "repository": "https://github.com/aaditya7788/-meetify-ext-spin-wheel",
+  "changelog": "Initial 1.0.0 release with Main Stage live presenter (stage:present), real-time 60fps synced spins (sync:pubsub), Winner nameplate badges (tiles:badge), and automatic tile spotlight pinning (tiles:spotlight).",
+  "permissions": [
+    "room:read",
+    "participants:read",
+    "toast:show",
+    "tiles:badge",
+    "sync:pubsub",
+    "stage:present",
+    "tiles:spotlight"
+  ],
+  "publisher": {
+    "id": "aaditya-sahani",
+    "name": "Aaditya Sahani",
+    "verified": true
+  },
+  "contributes": {
+    "tools": [
+      {
+        "id": "spin-wheel-stage",
+        "title": "Spin Wheel",
+        "subtitle": "Live synced speaker & prize wheel with Main Stage & Spotlight",
+        "surface": "stage",
+        "iconColor": "#6366F1"
+      }
+    ]
+  },
+  "runtime": {
+    "webEntry": "src/panel.html",
+    "sduiSchema": {
+      "type": "vstack",
+      "gap": 10,
+      "children": [
+        {
+          "type": "card",
+          "title": "Spin Wheel",
+          "subtitle": "Stage Speaker Picker & Tile Spotlight",
+          "badge": "v1.0.0",
+          "children": [
+            {
+              "type": "hstack",
+              "gap": 8,
+              "children": [
+                { "type": "stat", "label": "Stage Sync", "value": "Real-Time" },
+                { "type": "stat", "label": "Winner Action", "value": "Spotlight Pin" }
+              ]
+            },
+            {
+              "type": "text",
+              "value": "Follow synchronized Spin Wheel picks from the Main Stage and see spotlighted participant winners in real time.",
+              "variant": "body"
+            },
+            {
+              "type": "button",
+              "label": "Send Spin Ready Ping",
+              "actionId": "toast:spin-wheel-ready",
+              "variant": "primary"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
