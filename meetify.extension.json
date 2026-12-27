@@ -1,7 +1,7 @@
 {
   "slug": "spin-wheel",
   "name": "Spin Wheel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "tagline": "Interactive shared-stage Spin Wheel that picks speakers & spotlights winning video tiles",
   "description": "Spin Wheel transforms daily standups, classrooms, and team icebreakers across Meetify. Launch onto Main Stage for every attendee simultaneously, pull participant rosters live, spin at 60fps in real-time sync, award Winner tile badges, and auto-spotlight the winning participant tile for the whole room.",
   "category": "collaboration",
@@ -14,7 +14,7 @@
   "minSdkVersion": 2,
   "ageRating": "4+",
   "repository": "https://github.com/aaditya7788/-meetify-ext-spin-wheel",
-  "changelog": "Initial 1.0.0 release with Main Stage live presenter (stage:present), real-time 60fps synced spins (sync:pubsub), Winner nameplate badges (tiles:badge), and automatic tile spotlight pinning (tiles:spotlight).",
+  "changelog": "v1.1.0: Modular chunked scripts/styles, automatic Meetify Day/Night theme matching, frosted glass UI components, and fixed onEvent context/sync handling.",
   "permissions": [
     "room:read",
     "participants:read",
@@ -50,7 +50,7 @@
           "type": "card",
           "title": "Spin Wheel",
           "subtitle": "Stage Speaker Picker & Tile Spotlight",
-          "badge": "v1.0.0",
+          "badge": "v1.1.0",
           "children": [
             {
               "type": "hstack",

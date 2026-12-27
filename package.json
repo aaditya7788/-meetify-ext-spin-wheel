@@ -1,6 +1,6 @@
 {
   "name": "meetify-ext-spin-wheel",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Shared-stage interactive Spin Wheel extension for Meetify Marketplace with real-time sync and tile spotlighting.",
   "scripts": {
@@ -12,6 +12,6 @@
     "version:minor": "meetify-ext version minor --tag"
   },
   "devDependencies": {
-    "@meetify/extension-sdk": "^0.1.0"
+    "@meetify/extension-sdk": "^0.2.0"
   }
 }
